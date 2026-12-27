@@ -1,0 +1,144 @@
+@import "tailwindcss";
+
+/* ---------- Design tokens ----------
+   One accent (Fès cobalt), one ink, cool neutrals. Green is reserved for WhatsApp. */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-ink: #121a2b;
+  --color-text: #3a4558;
+  --color-muted: #586377;
+  --color-line: #d8dee8;
+  --color-line-strong: #7d889c;
+  --color-canvas: #f2f5f9;
+  --color-cobalt: #1d3fa8;
+  --color-cobalt-deep: #152f82;
+  --color-cobalt-tint: #ecf0fb;
+  --color-cobalt-soft: #c7d3f5;
+  --color-wa: #0f7a45;
+  --color-wa-deep: #0b5f35;
+  --color-error: #b3261e;
+  --color-pending: #fff6d6;
+
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+
+  --shadow-*: initial;
+  --shadow-frame: 0 1px 2px rgb(18 26 43 / 0.05), 0 12px 32px -12px rgb(18 26 43 / 0.14);
+
+  --font-sans: var(--font-french), "Segoe UI", Tahoma, sans-serif;
+  --font-ar: var(--font-arabic), "Segoe UI", Tahoma, sans-serif;
+  --breakpoint-xs: 23rem;
+}
+
+/* ---------- Base ---------- */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-white);
+    color: var(--color-text);
+    font-size: 1.0625rem;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Arabic needs more line height, and never letter-spacing: it would break the joins.
+     Cairo draws lighter than IBM Plex Sans, so its strong weight is 700 instead of 600. */
+  :lang(ar) { font-family: var(--font-ar); line-height: 1.8; --font-weight-semibold: 700; }
+  :lang(fr) { font-family: var(--font-sans); line-height: 1.6; --font-weight-semibold: 600; }
+
+  h1, h2, h3 { color: var(--color-ink); font-weight: var(--font-weight-semibold); text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button, summary, select, label { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-cobalt); outline-offset: 2px; }
+  .on-cobalt :focus-visible { outline-color: var(--color-white); }
+  ::selection { background: var(--color-cobalt-soft); color: var(--color-ink); }
+  html:has(dialog[open]) { overflow: hidden; }
+}
+
+/* ---------- Shared pieces ---------- */
+@layer components {
+  .shell { width: 100%; max-width: 77.5rem; margin-inline: auto; padding-inline: 1.25rem; }
+  .section { padding-block: 4rem; }
+
+  /* Cairo is wide: on phones the size follows the screen so the headline stays on two lines. */
+  .display:lang(ar) { line-height: 1.4; font-size: clamp(1.45rem, 6.55vw, 1.75rem); }
+  .display:lang(fr) { line-height: 1.12; letter-spacing: -0.022em; font-size: clamp(1.75rem, 1.1rem + 2.7vw, 2.6rem); }
+  .title { font-size: clamp(1.55rem, 1.2rem + 1.6vw, 2.4rem); }
+  .title:lang(ar) { line-height: 1.4; }
+  .title:lang(fr) { line-height: 1.18; letter-spacing: -0.018em; }
+  .lead { font-size: 1.0625rem; }
+  .lead:lang(ar) { font-size: 1rem; line-height: 1.7; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.625rem;
+    min-height: 3.25rem; padding: 0.5rem 1.5rem; border-radius: var(--radius-md);
+    font-weight: var(--font-weight-semibold); line-height: 1.35; text-align: center;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  }
+  .btn-primary { background: var(--color-cobalt); color: var(--color-white); }
+  .btn-primary:hover { background: var(--color-cobalt-deep); }
+  .btn-outline { border: 1.5px solid var(--color-ink); color: var(--color-ink); background: var(--color-white); }
+  .btn-outline:hover { background: var(--color-ink); color: var(--color-white); }
+  .btn-wa { background: var(--color-wa); color: var(--color-white); }
+  .btn-wa:hover { background: var(--color-wa-deep); }
+  .btn-invert { background: var(--color-white); color: var(--color-cobalt-deep); }
+  .btn-invert:hover { background: var(--color-cobalt-tint); }
+  .btn[aria-disabled="true"] { opacity: 0.7; cursor: progress; }
+
+  .field {
+    width: 100%; min-height: 3rem; padding: 0.5rem 0.875rem; font-size: 1.0625rem; line-height: 1.5;
+    color: var(--color-ink); background: var(--color-white);
+    border: 1px solid var(--color-line-strong); border-radius: var(--radius-md);
+    transition: border-color 160ms ease;
+  }
+  .field:hover { border-color: var(--color-ink); }
+  .field:focus-visible { outline-offset: 0; border-color: var(--color-cobalt); }
+  .field[aria-invalid="true"] { border-color: var(--color-error); box-shadow: inset 0 0 0 1px var(--color-error); }
+  select.field { appearance: none; padding-inline-end: 2.75rem; }
+
+  /* A detail the business still has to supply. Impossible to mistake for real content. */
+  .pending {
+    display: inline; padding: 0.1em 0.4em; font-size: 0.875rem; color: var(--color-ink);
+    background: var(--color-pending); border: 1px dashed var(--color-line-strong);
+    border-radius: var(--radius-sm); box-decoration-break: clone; -webkit-box-decoration-break: clone;
+  }
+
+  /* The till receipt: hero summary and order summary. */
+  .receipt { filter: drop-shadow(0 1px 1px rgb(18 26 43 / 0.12)) drop-shadow(0 14px 22px rgb(18 26 43 / 0.18)); }
+  .receipt-paper {
+    background: var(--color-white); padding: 1.25rem 1.125rem 1.75rem;
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
+  }
+  .receipt-rule { border: 0; border-top: 1px dashed var(--color-line-strong); }
+  .receipt-print { animation: receipt-print 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+  .order-dialog { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; background: var(--color-white); color: inherit; }
+  .order-dialog::backdrop { background: rgb(18 26 43 / 0.62); }
+  .order-dialog[open] { animation: sheet-up 240ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+
+  @media (width >= 96rem) { .display:lang(fr) { font-size: 3rem; } }
+
+  @media (width >= 48rem) {
+    .section { padding-block: 6.5rem; }
+    .shell { padding-inline: 2rem; }
+    .display:lang(ar) { font-size: clamp(2.1rem, 1.1rem + 2.15vw, 3rem); }
+    .lead { font-size: 1.1875rem; }
+    .lead:lang(ar) { font-size: 1.125rem; line-height: 1.8; }
+    .order-dialog { width: min(60rem, calc(100vw - 4rem)); height: fit-content; max-height: calc(100dvh - 3rem); margin: auto; border-radius: var(--radius-md); }
+    .order-dialog[open] { animation-name: dialog-in; }
+  }
+}
+
+@keyframes receipt-print { from { clip-path: inset(0 0 100% 0); transform: translateY(-10px); } to { clip-path: inset(0 0 -30px 0); transform: none; } }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
