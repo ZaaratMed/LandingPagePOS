@@ -32,25 +32,17 @@ export function formatMonths(months: number, lang: Lang): string {
 
 /* ---------- Validation (shared by the form and the server) ---------- */
 
-export interface OrderInput {
-  name: string;
-  phone: string;
-  city: string;
-  activity: string;
-  pack: string;
-  message?: string;
-}
-
 export interface Order {
   name: string;
   phone: string;
   city: string;
-  activity: ActivityId;
+  /** Known only when the customer started from a photo in "which businesses". Never asked in the form. */
+  activity: ActivityId | null;
   pack: PackId;
   message: string;
 }
 
-export type OrderField = "name" | "phone" | "city" | "activity" | "pack" | "message";
+export type OrderField = "name" | "phone" | "city" | "pack" | "message";
 export type OrderErrors = Partial<Record<OrderField, "required" | "invalid" | "tooLong">>;
 
 const toLatinDigits = (value: string) =>
@@ -74,7 +66,7 @@ export function normalizePhone(raw: string): string | null {
 
 const clean = (value: unknown) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "");
 
-export function validateOrder(input: Partial<Record<OrderField, unknown>>): { order: Order | null; errors: OrderErrors } {
+export function validateOrder(input: Partial<Record<OrderField | "activity", unknown>>): { order: Order | null; errors: OrderErrors } {
   const errors: OrderErrors = {};
   const name = clean(input.name);
   const phoneRaw = clean(input.phone);
@@ -93,15 +85,12 @@ export function validateOrder(input: Partial<Record<OrderField, unknown>>): { or
   else if (city.length < 2 || !/\p{L}/u.test(city)) errors.city = "invalid";
   else if (city.length > 60) errors.city = "tooLong";
 
-  if (!input.activity) errors.activity = "required";
-  else if (!isActivityId(input.activity)) errors.activity = "invalid";
-
   if (!isPackId(input.pack)) errors.pack = "required";
   if (message.length > 500) errors.message = "tooLong";
 
   if (Object.keys(errors).length > 0) return { order: null, errors };
   return {
-    order: { name, phone: phone!, city, activity: input.activity as ActivityId, pack: input.pack as PackId, message },
+    order: { name, phone: phone!, city, activity: isActivityId(input.activity) ? input.activity : null, pack: input.pack as PackId, message },
     errors,
   };
 }
@@ -126,14 +115,7 @@ export function serviceAreaFor(city: string, nearbyTowns: string[] = business.ne
   return local.some((name) => town === name || town.startsWith(`${name} `)) ? "fes" : "remote";
 }
 
-/* ---------- WhatsApp ---------- */
-
-/** Returns digits ready for wa.me, or null when the number is missing or still a placeholder. */
-export function parseWhatsAppNumber(raw: string | undefined): string | null {
-  if (!raw || /[^\d\s+().-]/.test(raw)) return null;
-  const phone = normalizePhone(raw) ?? normalizePhone(`+${raw.trim()}`);
-  return phone ? phone.slice(1) : null;
-}
+/* ---------- Labels ---------- */
 
 const packLabels: Record<PackId, Record<Lang, string>> = {
   occasion: { ar: "باك مستعمل", fr: "Pack Occasion" },
@@ -144,50 +126,7 @@ export function packLabel(pack: PackId, lang: Lang): string {
   return packLabels[pack][lang];
 }
 
-/*
- * The message is plain text, so nothing isolates numbers inside Arabic lines. Two forms break there:
- * "5 200" is shown as "200 5", and "+212…" is shown with its plus sign at the wrong end.
- * Hence: amounts without a separator, Moroccan numbers as 06…, and a left-to-right mark before other "+".
- */
-const messagePrice = (pack: PackId, lang: Lang) =>
-  formatPackPrice(pack, lang).replace(/(\d)\u00A0(?=\d)/g, "$1").replace(/\u00A0/g, " ");
-const messagePhone = (phone: string) => (phone.startsWith("+212") ? `0${phone.slice(4)}` : `\u200E${phone}`);
-
-export function buildWhatsAppMessage(order: Order, activityLabel: string, lang: Lang): string {
-  const pack = packLabel(order.pack, lang);
-  const price = messagePrice(order.pack, lang);
-  const phone = messagePhone(order.phone);
-  const lines =
-    lang === "ar"
-      ? [
-          "السلام عليكم، أريد طلب:",
-          "",
-          `الباك: ${pack}`,
-          `السعر: ${price}`,
-          `الاسم: ${order.name}`,
-          `الهاتف: ${phone}`,
-          `المدينة: ${order.city}`,
-          `النشاط: ${activityLabel}`,
-          ...(order.message ? [`ملاحظة: ${order.message}`] : []),
-          "",
-          "المرجو الاتصال بي لتأكيد طلبي.",
-        ]
-      : [
-          "Bonjour, je souhaite commander :",
-          "",
-          `Pack : ${pack}`,
-          `Prix : ${price}`,
-          `Nom : ${order.name}`,
-          `Téléphone : ${phone}`,
-          `Ville : ${order.city}`,
-          `Activité : ${activityLabel}`,
-          ...(order.message ? [`Message : ${order.message}`] : []),
-          "",
-          "Merci de me contacter pour confirmer ma commande.",
-        ];
-  return lines.join("\n");
-}
-
-export function whatsAppUrl(number: string, message: string): string {
-  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+/** +212612345678 becomes "06 12 34 56 78", on one line. Foreign numbers stay as they are. Always show it left to right. */
+export function formatPhone(phone: string): string {
+  return /^\+212\d{9}$/.test(phone) ? `0${phone.slice(4)}`.replace(/(\d{2})(?=\d)/g, "$1\u00A0") : phone;
 }

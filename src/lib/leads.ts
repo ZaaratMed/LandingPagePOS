@@ -1,25 +1,32 @@
-import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
+import { neon } from "@neondatabase/serverless";
+import { fileStore, postgresStore, type LeadStore, type NewLead } from "./lead-store.ts";
 
-/**
- * Where leads are kept. Two independent destinations; one success is enough:
- *   1. LEAD_WEBHOOK_URL: a Google Sheet, Make, n8n, a CRM...
- *   2. .data/leads.jsonl: a local file, on your computer or your own server.
- *      Skipped on Vercel, where written files disappear.
- */
-export type LeadRecord = Record<string, unknown> & { id: string };
+let store: LeadStore | null | undefined;
 
-async function saveToFile(lead: LeadRecord) {
-  const directory = path.join(/* turbopackIgnore: true */ process.cwd(), ".data");
-  await mkdir(directory, { recursive: true });
-  await appendFile(path.join(directory, "leads.jsonl"), `${JSON.stringify(lead)}\n`, "utf8");
+/** The orders shown in the dashboard. null when nothing can keep them: on Vercel without DATABASE_URL. */
+export function getLeadStore(): LeadStore | null {
+  if (store !== undefined) return store;
+  const url = process.env.DATABASE_URL?.trim();
+  if (url) {
+    const sql = neon(url);
+    // A limit on every query: without it, a customer would wait on a database that does not answer.
+    store = postgresStore((text, params) =>
+      sql.query(text, params, { fetchOptions: { cache: "no-store", signal: AbortSignal.timeout(6000) } }));
+  } else if (process.env.VERCEL) {
+    store = null;
+  } else {
+    store = fileStore(path.join(/* turbopackIgnore: true */ process.cwd(), ".data", "leads.jsonl"));
+  }
+  return store;
 }
 
-async function saveToWebhook(url: string, lead: LeadRecord) {
+/** Optional copy of each order elsewhere: a Google Sheet, Make, n8n, a CRM... */
+async function saveToWebhook(url: string, lead: NewLead) {
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ secret: process.env.LEAD_WEBHOOK_SECRET || undefined, lead }),
+    body: JSON.stringify({ secret: process.env.LEAD_WEBHOOK_SECRET || undefined, lead: { ...lead, status: "new" } }),
     signal: AbortSignal.timeout(6000),
   });
   if (!response.ok) throw new Error(`Webhook answered ${response.status}`);
@@ -33,17 +40,18 @@ async function saveToWebhook(url: string, lead: LeadRecord) {
   }
 }
 
-/** true only if at least one destination really stored the lead. */
-export async function saveLead(lead: LeadRecord): Promise<boolean> {
+/** true only if the order is really stored in at least one place. */
+export async function saveLead(lead: NewLead): Promise<boolean> {
   const jobs: Promise<void>[] = [];
   const webhook = process.env.LEAD_WEBHOOK_URL?.trim();
   if (webhook) jobs.push(saveToWebhook(webhook, lead));
-  if (!process.env.VERCEL) jobs.push(saveToFile(lead));
+  const main = getLeadStore();
+  if (main) jobs.push(main.save(lead));
 
   const results = await Promise.allSettled(jobs);
   for (const result of results) {
     if (result.status === "rejected") console.error("[leads] not stored:", lead.id, String(result.reason));
   }
-  if (jobs.length === 0) console.error("[leads] no destination configured: set LEAD_WEBHOOK_URL");
+  if (jobs.length === 0) console.error("[leads] nowhere to store orders: set DATABASE_URL");
   return results.some((result) => result.status === "fulfilled");
 }

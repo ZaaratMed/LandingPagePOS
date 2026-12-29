@@ -25,12 +25,6 @@ test("Lead is sent only for a saved request, once, with its id", () => {
   assert.deepEqual([calls[0][0], calls[0][1], calls[0][3]], ["track", "Lead", { eventID: "a" }]);
 });
 
-test("opening WhatsApp is a custom event, never a conversion", () => {
-  calls.length = 0;
-  tracking.trackOpenWhatsApp("neuf");
-  assert.deepEqual(calls.map((call) => call.slice(0, 2)), [["trackCustom", "OpenWhatsApp"]]);
-});
-
 test("no code path can send Purchase", () => {
   const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((file) => /\.tsx?$/.test(file));
   assert.ok(files.length > 10);

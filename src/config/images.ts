@@ -20,22 +20,39 @@ export interface ImageAsset {
   onWhite?: boolean;
 }
 
-/** The large photo at the top of the page. */
-export const heroImage: ImageAsset & { pack: PackId | null; receiptSide: "left" | "right" | "none" } = {
-  src: "/images/hero-pack-neuf.jpg",
-  width: 1188,
-  height: 1132,
+/**
+ * The large photo at the top of the page: the real new pack, cut out of the owner's photo and set
+ * in a shop. The shop behind it is only a setting (blurred temporary photo, drawn counter).
+ */
+export const heroImage: ImageAsset & { pack: PackId | null } = {
+  src: "/images/hero-shop-pack-neuf.jpg",
+  width: 2000,
+  height: 1950,
   alt: {
-    ar: "الباك الجديد: شاشة لمس وطابعة تذاكر ودرج نقود",
-    fr: "Pack Neuf : écran tactile, imprimante de tickets et tiroir-caisse",
+    ar: "الباك الجديد فوق كونتوار محل: شاشة لمس عليها برنامج الكاشير، طابعة تذاكر ودرج نقود",
+    fr: "Pack Neuf sur un comptoir : écran tactile avec le logiciel de caisse, imprimante de tickets et tiroir-caisse",
   },
   placeholder: false,
   /** The pack in the photo. Its name is written on the photo, so nobody takes it for the other one. */
   pack: "neuf",
-  /** Set it to false for a full scene (6:5), which then fills the frame. */
-  onWhite: true,
-  /** Side of the photo where the summary ticket sits. Keep it on the empty side. */
-  receiptSide: "left",
+};
+
+/** The part of the photo that is always visible, in photo pixels. The rest fills wider or taller frames. */
+export const heroStage = { x: 325, y: 340, width: 1350, height: 960 };
+
+/**
+ * The names and arrows on that photo, in pixels from the top left corner of `heroStage`.
+ * `side` and `y` place the name; the arrow leaves from under it (`from`), curves (`bend`) and ends on the item (`to`).
+ * They follow this exact photo: with another one, move them or set `showCallouts` to false.
+ * The names are `components.*.short` in src/content.
+ */
+export const showCallouts = true;
+type Point = readonly [x: number, y: number];
+export const heroCallouts: Record<ComponentId, { side: "left" | "right"; y: number; from: Point; bend: Point; to: Point }> = {
+  screen: { side: "right", y: 102, from: [1150, 110], bend: [1130, 235], to: [928, 222] },
+  software: { side: "right", y: 335, from: [1180, 345], bend: [930, 325], to: [808, 378] },
+  drawer: { side: "right", y: 590, from: [1150, 610], bend: [1140, 775], to: [962, 768] },
+  printer: { side: "left", y: 450, from: [110, 470], bend: [95, 590], to: [196, 622] },
 };
 
 /**

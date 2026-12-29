@@ -6,14 +6,14 @@ import type { PackId } from "../config/offers.ts";
  *   ViewContent   once per page load, when the packs are on screen.
  *   Lead          once per request, ONLY after the server confirmed it saved the lead.
  *   Purchase      does not exist here on purpose. Nothing on this page proves a sale:
- *                 a WhatsApp click is not a purchase. Record it when the sale is confirmed
+ *                 a request is not a purchase. Record it when the sale is confirmed
  *                 (see the tracking section of README.md).
  *
- * Custom events (not conversions): SelectPack, OpenOrderForm, OpenWhatsApp.
+ * Custom events (not conversions): SelectPack, OpenOrderForm.
  * No name, phone number or message is ever sent to these tools.
  */
 type StandardEvent = "ViewContent" | "Lead";
-type CustomEvent = "SelectPack" | "OpenOrderForm" | "OpenWhatsApp";
+type CustomEvent = "SelectPack" | "OpenOrderForm";
 type Params = Record<string, string | number | string[]>;
 
 interface TrackingWindow {
@@ -58,4 +58,3 @@ export function trackLead(result: { saved: boolean; id: string }, pack: PackId):
 
 export const trackSelectPack = (pack: PackId, source: string) => trackCustom("SelectPack", { pack: contentId(pack), source });
 export const trackOpenForm = (pack: PackId, source: string) => trackCustom("OpenOrderForm", { pack: contentId(pack), source });
-export const trackOpenWhatsApp = (pack: PackId) => trackCustom("OpenWhatsApp", { pack: contentId(pack) });

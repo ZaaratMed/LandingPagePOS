@@ -8,6 +8,7 @@ import { Included } from "./Included";
 import { Offers } from "./Offers";
 import { OrderDialog } from "./OrderDialog";
 import { Process } from "./Process";
+import { Reviews } from "./Reviews";
 import { SiteProvider } from "./SiteProvider";
 import { SkipLink } from "./SkipLink";
 import { StickyOrderBar } from "./StickyOrderBar";
@@ -19,7 +20,7 @@ import { structuredData } from "@/lib/seo";
 export function LandingPage({ lang }: { lang: Lang }) {
   const env = readEnv();
   return (
-    <SiteProvider initialLang={lang} settings={{ whatsAppNumber: env.BUSINESS_WHATSAPP_NUMBER, showPlaceholders: env.SHOW_PLACEHOLDERS }}>
+    <SiteProvider initialLang={lang} settings={{ showPlaceholders: env.SHOW_PLACEHOLDERS }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData(lang)).replace(/</g, "\\u003c") }} />
       <SkipLink />
       <Header />
@@ -27,6 +28,7 @@ export function LandingPage({ lang }: { lang: Lang }) {
         <Hero />
         <Included />
         <Offers />
+        <Reviews />
         <Process />
         <Activities />
         <Demo />

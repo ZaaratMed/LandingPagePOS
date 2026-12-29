@@ -1,4 +1,5 @@
 import { packs } from "../config/offers.ts";
+import { reviewSummary } from "../config/reviews.ts";
 import { formatMonths, formatPrice, type Lang } from "../lib/order.ts";
 import { ar } from "./ar.ts";
 import { fr, type Dictionary } from "./fr.ts";
@@ -23,6 +24,7 @@ function build(source: Dictionary, lang: Lang): Dictionary {
     neufPrice: formatPrice(packs.neuf.price, lang),
     occasionWarranty: formatMonths(packs.occasion.warrantyMonths, lang),
     neufWarranty: formatMonths(packs.neuf.warrantyMonths, lang),
+    reviewCount: String(reviewSummary.count),
   };
   return mapStrings(source, (text) => {
     const filled = text.replace(/\{(\w+)\}/g, (match, key: string) => tokens[key] ?? match);

@@ -10,9 +10,10 @@ export const runtime = "nodejs";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_BODY = 12_000;
 
-/* Simple per-instance limit: enough to stop a script, generous for a shop's shared Wi-Fi. */
+/* Simple per-instance limit: enough to stop a script. Generous, because phones on one mobile network
+   can share an address, and an order refused here is an order lost. */
 const WINDOW = 10 * 60 * 1000;
-const MAX_PER_WINDOW = 12;
+const MAX_PER_WINDOW = 40;
 const hits = new Map<string, number[]>();
 function limited(ip: string) {
   const now = Date.now();
@@ -54,12 +55,13 @@ export async function POST(request: Request) {
   const saved = await saveLead({
     id,
     receivedAt: new Date().toISOString(),
-    status: "new",
     name: order.name,
     phone: order.phone,
     city: order.city,
     serviceArea: serviceAreaFor(order.city),
-    activity: dictionaries.fr.activities.items[order.activity].name,
+    activityId: order.activity,
+    activity: order.activity ? dictionaries.fr.activities.items[order.activity].name : "",
+    packId: order.pack,
     pack: dictionaries.fr.packs[order.pack].name,
     price: pack.price,
     priceFrom: pack.priceFrom,

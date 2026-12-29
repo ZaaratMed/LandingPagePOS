@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ---------- Design tokens ----------
-   One accent (Fès cobalt), one ink, cool neutrals. Green is reserved for WhatsApp. */
+   One accent (Fès cobalt), one ink, cool neutrals. Green is reserved for WhatsApp, in the dashboard. */
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
@@ -16,9 +16,10 @@
   --color-cobalt-tint: #ecf0fb;
   --color-cobalt-soft: #c7d3f5;
   --color-wa: #0f7a45;
-  --color-wa-deep: #0b5f35;
   --color-error: #b3261e;
   --color-pending: #fff6d6;
+  --color-star: #d97706;
+  --color-star-light: #ffc24d;
 
   --radius-*: initial;
   --radius-sm: 4px;
@@ -84,8 +85,6 @@
   .btn-primary:hover { background: var(--color-cobalt-deep); }
   .btn-outline { border: 1.5px solid var(--color-ink); color: var(--color-ink); background: var(--color-white); }
   .btn-outline:hover { background: var(--color-ink); color: var(--color-white); }
-  .btn-wa { background: var(--color-wa); color: var(--color-white); }
-  .btn-wa:hover { background: var(--color-wa-deep); }
   .btn-invert { background: var(--color-white); color: var(--color-cobalt-deep); }
   .btn-invert:hover { background: var(--color-cobalt-tint); }
   .btn[aria-disabled="true"] { opacity: 0.7; cursor: progress; }
@@ -99,7 +98,6 @@
   .field:hover { border-color: var(--color-ink); }
   .field:focus-visible { outline-offset: 0; border-color: var(--color-cobalt); }
   .field[aria-invalid="true"] { border-color: var(--color-error); box-shadow: inset 0 0 0 1px var(--color-error); }
-  select.field { appearance: none; padding-inline-end: 2.75rem; }
 
   /* A detail the business still has to supply. Impossible to mistake for real content. */
   .pending {
@@ -108,18 +106,35 @@
     border-radius: var(--radius-sm); box-decoration-break: clone; -webkit-box-decoration-break: clone;
   }
 
-  /* The till receipt: hero summary and order summary. */
-  .receipt { filter: drop-shadow(0 1px 1px rgb(18 26 43 / 0.12)) drop-shadow(0 14px 22px rgb(18 26 43 / 0.18)); }
-  .receipt-paper {
-    background: var(--color-white); padding: 1.25rem 1.125rem 1.75rem;
-    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
-  }
-  .receipt-rule { border: 0; border-top: 1px dashed var(--color-line-strong); }
-  .receipt-print { animation: receipt-print 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  /* The photo at the top, with its arrows. The stage keeps the pack whole; the photo runs past it to fill the frame. */
+  .scene { position: relative; display: grid; place-items: center; height: min(71.1vw, 40svh); overflow: hidden; container-type: size; background: #d5d7dc; }
+  .scene-stage { position: relative; width: max(min(100cqw, 140.625cqh), 67.6cqw); aspect-ratio: 1350 / 960; container-type: inline-size; }
+  .scene-label { position: absolute; display: flex; align-items: center; gap: clamp(0.25rem, 1.3cqw, 0.625rem); padding: clamp(0.125rem, 0.8cqw, 0.375rem) clamp(0.375rem, 1.7cqw, 0.75rem);
+    border: 1.5px solid rgb(255 255 255 / 0.55); border-radius: clamp(0.5rem, 1.8cqw, 0.75rem); background: #0b1c49; box-shadow: 0 2px 10px rgb(18 26 43 / 0.35);
+    color: var(--color-white); white-space: nowrap; transform: translateY(-50%); animation: scene-in 320ms ease-out both; }
+  .scene-icon { flex: none; width: clamp(0.9375rem, 4.4cqw, 1.875rem); height: auto; }
+  .scene-name { font-size: clamp(0.75rem, 2.5cqw, 1.125rem); line-height: 1.4; font-weight: var(--font-weight-semibold); }
+  .scene-second { font-size: clamp(0.6875rem, 2.1cqw, 0.9375rem); line-height: 1.4; color: var(--color-cobalt-soft); }
+  @container (width < 21rem) { .scene-icon { display: none; } }
+  .scene-line { stroke-dasharray: 1; animation: scene-draw 420ms ease-out calc(250ms + var(--step) * 160ms) both; }
+  .scene-head { animation: scene-in 160ms ease-out calc(600ms + var(--step) * 160ms) both; }
+  .hero-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.875rem 0.75rem; padding: 0.875rem 0.75rem; border-radius: var(--radius-md); background: #0b1c49; color: var(--color-white); font-size: 0.875rem; line-height: 1.4; }
+  .hero-facts li { display: flex; align-items: center; gap: 0.5rem; }
+  .hero-facts svg { width: 1.5rem; height: auto; color: #8fbcff; }
 
   .order-dialog { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; background: var(--color-white); color: inherit; }
   .order-dialog::backdrop { background: rgb(18 26 43 / 0.62); }
   .order-dialog[open] { animation: sheet-up 240ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+
+  @media (width >= 40rem) { .scene { height: 30rem; } }
+  /* On a computer the photo fills the column, and the services sit on the counter below the pack. */
+  @media (width >= 64rem) {
+    .scene { height: 100%; padding-bottom: 7.5rem; }
+    .hero-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding: 0.875rem 0; border: 1.5px solid rgb(255 255 255 / 0.55); border-radius: 0.75rem; background: rgb(9 24 66 / 0.94); box-shadow: 0 4px 18px rgb(18 26 43 / 0.3); text-align: center; font-weight: var(--font-weight-semibold); }
+    .hero-facts li { flex-direction: column; gap: 0.375rem; padding-inline: 0.625rem; text-wrap: balance; }
+    .hero-facts svg { width: 1.75rem; }
+    .hero-facts li + li { border-inline-start: 1px solid rgb(125 180 255 / 0.45); }
+  }
 
   @media (width >= 96rem) { .display:lang(fr) { font-size: 3rem; } }
 
@@ -129,12 +144,13 @@
     .display:lang(ar) { font-size: clamp(2.1rem, 1.1rem + 2.15vw, 3rem); }
     .lead { font-size: 1.1875rem; }
     .lead:lang(ar) { font-size: 1.125rem; line-height: 1.8; }
-    .order-dialog { width: min(60rem, calc(100vw - 4rem)); height: fit-content; max-height: calc(100dvh - 3rem); margin: auto; border-radius: var(--radius-md); }
+    .order-dialog { width: min(42rem, calc(100vw - 4rem)); height: fit-content; max-height: calc(100dvh - 3rem); margin: auto; border-radius: var(--radius-md); }
     .order-dialog[open] { animation-name: dialog-in; }
   }
 }
 
-@keyframes receipt-print { from { clip-path: inset(0 0 100% 0); transform: translateY(-10px); } to { clip-path: inset(0 0 -30px 0); transform: none; } }
+@keyframes scene-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes scene-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 

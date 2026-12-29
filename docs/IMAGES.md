@@ -1,7 +1,7 @@
 # Replacing the pictures
 
 Every picture is declared once, in `src/config/images.ts`. The files are in `public/images`.
-The packs (`hero-pack-neuf.jpg`, `pack-*.jpg`) and the four `component-*.jpg` photos are your real products.
+The packs (`hero-shop-pack-neuf.jpg`, `pack-*.jpg`) and the four `component-*.jpg` photos are your real products.
 The shops (`business-*.jpg`) and the video cover are temporary.
 
 ## Replace a photo
@@ -16,7 +16,7 @@ The site makes the lighter versions (AVIF, WebP, phone sizes) by itself.
 
 | File | Size | Proportions | What to show |
 | --- | --- | --- | --- |
-| `hero-pack-neuf.jpg` | 1188 x 1132 | about 1:1 | The real new pack on a white background, at the top of the page. The machine is only 280 pixels wide in the picture supplied, so it was enlarged: replace it with the original photo when you can. |
+| `hero-shop-pack-neuf.jpg` | 2000 x 1950 | about 1:1 | Top of the page: your real new pack, cut out of your photo and set on a shop counter. The shop is only a setting. The machine is 280 pixels wide in the picture supplied, so it was enlarged: send the original photo to get a sharper one. |
 | `pack-neuf.jpg` | 1400 x 1050 | 4:3 | The real new pack on a white background. The current file is small (cut from a 428 x 428 picture): replace it with the original when you can. |
 | `pack-occasion.jpg` | 1400 x 1050 | 4:3 | The real used pack, same framing. Your photo, with the wall behind it replaced by white. |
 | `component-ecran.jpg` | 1104 x 828 | 4:3 | The touchscreen, on a white background |
@@ -28,9 +28,9 @@ The site makes the lighter versions (AVIF, WebP, phone sizes) by itself.
 
 **White background:** `onWhite: true` is for a product alone on a white background: it is shown whole, never cropped.
 
-**Hero photo:** with `onWhite: true`, the equipment sits above the summary ticket.
-For a photo of a full scene (1800 x 1500), set `onWhite: false`, update `width` and `height`, and leave the
-lower left corner quiet: the ticket sits there on a computer (`receiptSide` moves or removes it).
+**Hero photo:** `heroStage` is the part of the photo that is always visible, with the pack in it. The rest fills wider or taller screens.
+The names, icons and arrows are drawn by the page, not in the file. They are placed for this exact photo: after replacing it,
+update `heroStage`, then move the points in `heroCallouts` (`src/config/images.ts`) or set `showCallouts` to `false`.
 `pack` writes the name of the pack on the photo. Change it if the photo shows the other pack.
 
 ## Add the demonstration video

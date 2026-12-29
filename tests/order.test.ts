@@ -2,11 +2,9 @@ import { readEnv } from "../src/config/env.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { packs } from "../src/config/offers.ts";
+import { reviews } from "../src/config/reviews.ts";
 import { dictionaries } from "../src/content/index.ts";
-import {
-  buildWhatsAppMessage, formatMonths, formatPackPrice, normalizePhone, parseWhatsAppNumber,
-  serviceAreaFor, validateOrder, whatsAppUrl,
-} from "../src/lib/order.ts";
+import { formatMonths, formatPackPrice, formatPhone, normalizePhone, serviceAreaFor, validateOrder } from "../src/lib/order.ts";
 
 const plain = (value: string) => value.replace(/\u00A0/g, " ");
 const valid = { name: "Test Client", phone: "0612345678", city: "Fès", activity: "grocery", pack: "neuf" };
@@ -31,11 +29,22 @@ test("phone numbers are accepted however people type them", () => {
     assert.equal(normalizePhone(input), null, input);
 });
 
+test("saved numbers are shown the way people read them", () => {
+  assert.equal(plain(formatPhone("+212612345678")), "06 12 34 56 78");
+  assert.equal(formatPhone("+33612345678"), "+33612345678");
+});
+
+test("the form no longer mentions WhatsApp", () => {
+  for (const lang of ["ar", "fr"] as const) assert.doesNotMatch(JSON.stringify(dictionaries[lang]), /whats ?app|واتساب/i);
+});
+
 test("form validation reports each missing or wrong field", () => {
-  assert.deepEqual(validateOrder({}).errors, { name: "required", phone: "required", city: "required", activity: "required", pack: "required" });
-  assert.deepEqual(validateOrder({ ...valid, name: "7", phone: "123", city: "9", activity: "bank", message: "x".repeat(501) }).errors,
-    { name: "invalid", phone: "invalid", city: "invalid", activity: "invalid", message: "tooLong" });
+  assert.deepEqual(validateOrder({}).errors, { name: "required", phone: "required", city: "required", pack: "required" });
+  assert.deepEqual(validateOrder({ ...valid, name: "7", phone: "123", city: "9", message: "x".repeat(501) }).errors,
+    { name: "invalid", phone: "invalid", city: "invalid", message: "tooLong" });
+  // The activity is optional: a missing or unknown one never blocks an order.
   for (const activity of ["cafe", "restaurant", "snack"]) assert.equal(validateOrder({ ...valid, activity }).order?.activity, activity);
+  for (const activity of [undefined, null, "", "bank"]) assert.equal(validateOrder({ ...valid, activity }).order?.activity, null);
   const { order, errors } = validateOrder({ ...valid, name: "  Test   Client " });
   assert.deepEqual(errors, {});
   assert.equal(order?.name, "Test Client");
@@ -49,29 +58,6 @@ test("Fès gets on-site service, other cities remote service", () => {
   assert.equal(serviceAreaFor(""), null);
 });
 
-test("WhatsApp message carries every detail in both languages", () => {
-  const { order } = validateOrder(valid);
-  assert.equal(buildWhatsAppMessage(order!, "Épicerie", "fr"), [
-    "Bonjour, je souhaite commander :", "", "Pack : Pack Neuf", "Prix : À partir de 5200 DH", "Nom : Test Client",
-    "Téléphone : 0612345678", "Ville : Fès", "Activité : Épicerie", "", "Merci de me contacter pour confirmer ma commande.",
-  ].join("\n"));
-  const occasion = validateOrder({ ...valid, pack: "occasion", message: "Avant 10h & après\n18h" }).order!;
-  const ar = buildWhatsAppMessage(occasion, "محل مواد غذائية", "ar");
-  for (const part of ["باك مستعمل", "السعر: 4200 درهم", "Test Client", "الهاتف: 0612345678", "Fès", "محل مواد غذائية", "Avant 10h & après\n18h"])
-    assert.ok(ar.includes(part), part);
-  const url = new URL(whatsAppUrl("212600000000", ar));
-  assert.equal(url.pathname, "/212600000000");
-  assert.equal(url.searchParams.get("text"), ar);
-});
-
-test("numbers keep their reading order inside Arabic lines", () => {
-  for (const [phone, pack] of [["0612345678", "neuf"], ["+33612345678", "occasion"]]) {
-    const message = buildWhatsAppMessage(validateOrder({ ...valid, phone, pack }).order!, "محل ملابس", "ar");
-    assert.doesNotMatch(message, /\d[ \u00A0]\d/, "digits split by a space are reordered");
-    assert.doesNotMatch(message, /(?<!\u200E)\+\d/, "a bare + jumps to the wrong side");
-  }
-});
-
 test("the site address comes from SITE_URL, else from Vercel", () => {
   const url = (env: Record<string, string>) => readEnv(env as unknown as NodeJS.ProcessEnv).SITE_URL;
   assert.equal(url({ SITE_URL: "https://example.com/", VERCEL_PROJECT_PRODUCTION_URL: "x.vercel.app" }), "https://example.com");
@@ -79,10 +65,13 @@ test("the site address comes from SITE_URL, else from Vercel", () => {
   assert.equal(url({}), "http://localhost:3000");
 });
 
-test("a placeholder WhatsApp number is never used", () => {
-  for (const value of [undefined, "", "2126XXXXXXXX", "[NUMERO]", "123"]) assert.equal(parseWhatsAppNumber(value), null, String(value));
-  assert.equal(parseWhatsAppNumber("+212 6 00 00 00 00"), "212600000000");
-  assert.equal(parseWhatsAppNumber("0600000000"), "212600000000");
+test("every review can be traced to its author on Google", () => {
+  const all = [...reviews.ar, ...reviews.fr];
+  assert.equal(new Set(all.map((review) => review.profile)).size, all.length);
+  for (const { author, text, profile } of all) {
+    assert.ok(author.trim() && text.trim());
+    assert.match(profile, /^https:\/\/www\.google\.com\/maps\/contrib\/\d+\/reviews$/);
+  }
 });
 
 test("both languages are complete, with no unfilled token and consistent prices", () => {

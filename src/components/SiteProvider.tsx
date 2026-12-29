@@ -9,7 +9,6 @@ import type { Lang } from "@/lib/order";
 import { trackOpenForm, trackSelectPack } from "@/lib/tracking";
 
 export interface SiteSettings {
-  whatsAppNumber: string | null;
   showPlaceholders: boolean;
 }
 

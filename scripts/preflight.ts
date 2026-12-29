@@ -5,6 +5,7 @@
 import { existsSync } from "node:fs";
 import sharp from "sharp";
 import { business } from "../src/config/business.ts";
+import { MIN_PASSWORD, readAdminPassword } from "../src/lib/admin-session.ts";
 import { readEnv } from "../src/config/env.ts";
 import { allImages, demoVideo, packImages } from "../src/config/images.ts";
 
@@ -13,11 +14,11 @@ const env = readEnv();
 const blocking: string[] = [];
 const missing: string[] = [];
 
-if (!env.BUSINESS_WHATSAPP_NUMBER) blocking.push("BUSINESS_WHATSAPP_NUMBER is not a real number: WhatsApp will not open.");
+if (!process.env.DATABASE_URL?.trim()) blocking.push("DATABASE_URL: orders go only to .data/leads.jsonl on this computer. On Vercel they would be LOST.");
+if (!readAdminPassword()) blocking.push(`ADMIN_PASSWORD: missing or shorter than ${MIN_PASSWORD} characters. The dashboard (/admin) stays closed.`);
 if (/localhost|127\.0\.0\.1/.test(env.SITE_URL)) blocking.push("SITE_URL still points to your computer: links shared on social networks will be wrong.");
 if (env.SHOW_PLACEHOLDERS) blocking.push('SHOW_PLACEHOLDERS is "true": customers would see the dashed [placeholders].');
 
-if (!process.env.LEAD_WEBHOOK_URL?.trim()) missing.push("LEAD_WEBHOOK_URL: leads go only to .data/leads.jsonl. On Vercel they would NOT be saved.");
 if (!env.META_PIXEL_ID) missing.push("META_PIXEL_ID: no Meta tracking.");
 if (!business.name) missing.push("business.name: company name (header, footer, page titles).");
 for (const [key, value] of Object.entries(business.specs)) if (!value) missing.push(`business.specs.${key}`);

@@ -6,7 +6,7 @@ import { SectionHead } from "./ui";
 export function Process() {
   const { t } = useSite();
   return (
-    <section id="etapes" className="section">
+    <section id="etapes" className="section border-t border-line">
       <div className="shell">
         <SectionHead title={t.process.title} lead={t.process.lead} />
         <div className="mt-9 grid gap-12 md:mt-14 md:grid-cols-2 md:gap-16 lg:gap-24">

@@ -1,6 +1,6 @@
 /**
  * The two packs. This is the ONLY place where prices and warranty lengths live:
- * every text on the site, the order summary and the WhatsApp message read from here.
+ * every text on the site and every saved order read from here.
  */
 export type PackId = "occasion" | "neuf";
 
@@ -32,7 +32,7 @@ export function isPackId(value: unknown): value is PackId {
 export const componentIds = ["screen", "printer", "drawer", "software"] as const;
 export type ComponentId = (typeof componentIds)[number];
 
-/** Kinds of business, in display order: the page, the order form and the lead check all read this list. */
+/** Kinds of business, in display order. Tapping one on the page opens the form and adds it to the order. */
 export const activityIds = ["cafe", "restaurant", "snack", "minimarket", "grocery", "clothing", "cosmetics", "electronics", "other"] as const;
 export type ActivityId = (typeof activityIds)[number];
 

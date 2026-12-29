@@ -5,7 +5,7 @@ import { activityIds } from "@/config/offers";
 import { useSite } from "./SiteProvider";
 import { Photo, SectionHead } from "./ui";
 
-/** Each photo starts an order with that activity already filled in. */
+/** Each photo starts an order; the activity is saved with the order without being asked again. */
 export function Activities() {
   const { t, openForm } = useSite();
   return (
