@@ -1,6 +1,6 @@
 import path from "node:path";
 import { neon } from "@neondatabase/serverless";
-import { fileStore, postgresStore, type LeadStore, type NewLead } from "./lead-store.ts";
+import { fileStore, postgresStore, type LeadChange, type LeadStore, type NewLead } from "./lead-store.ts";
 
 let store: LeadStore | null | undefined;
 
@@ -40,18 +40,19 @@ async function saveToWebhook(url: string, lead: NewLead) {
   }
 }
 
-/** true only if the order is really stored in at least one place. */
-export async function saveLead(lead: NewLead): Promise<boolean> {
-  const jobs: Promise<void>[] = [];
+/** saved is true only if the order is really stored in at least one place. */
+export async function saveLead(lead: NewLead): Promise<{ saved: boolean; change: LeadChange }> {
+  const jobs: Promise<unknown>[] = [];
+  let change: LeadChange = "new";
   const webhook = process.env.LEAD_WEBHOOK_URL?.trim();
   if (webhook) jobs.push(saveToWebhook(webhook, lead));
   const main = getLeadStore();
-  if (main) jobs.push(main.save(lead));
+  if (main) jobs.push(main.save(lead).then((result) => { change = result; }));
 
   const results = await Promise.allSettled(jobs);
   for (const result of results) {
     if (result.status === "rejected") console.error("[leads] not stored:", lead.id, String(result.reason));
   }
   if (jobs.length === 0) console.error("[leads] nowhere to store orders: set DATABASE_URL");
-  return results.some((result) => result.status === "fulfilled");
+  return { saved: results.some((result) => result.status === "fulfilled"), change };
 }

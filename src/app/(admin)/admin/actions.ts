@@ -4,9 +4,10 @@ import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isSignedIn, SESSION_COOKIE } from "@/lib/admin";
-import { createSession, isPassword, MAX_ATTEMPTS, readAdminPassword, SESSION_SECONDS, visitorId } from "@/lib/admin-session";
+import { createSession, isPassword, MAX_ATTEMPTS, readAdminPassword, SESSION_SECONDS, telegramCode, visitorId } from "@/lib/admin-session";
 import { isLeadStatus } from "@/lib/lead-store";
 import { getLeadStore } from "@/lib/leads";
+import { findChat, linkedChat, readTelegramToken, saveChat, sendMessage } from "@/lib/telegram";
 
 const cookieOptions = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/admin" } as const;
 
@@ -53,4 +54,54 @@ export async function changeStatus(id: string, status: string): Promise<boolean>
   }
   revalidatePath("/admin");
   return true;
+}
+
+export async function linkTelegram(): Promise<"notFound" | "failed" | null> {
+  if (!(await isSignedIn())) redirect("/admin");
+  const token = readTelegramToken();
+  const password = readAdminPassword();
+  const store = getLeadStore();
+  if (!token || !password || !store) return "failed";
+  try {
+    const chat = await findChat(token, telegramCode(token, password));
+    if (!chat) return "notFound";
+    await sendMessage(token, chat.id, "تم الربط. ستصلك الطلبات الجديدة هنا.");
+    await saveChat(store, token, chat);
+  } catch (error) {
+    console.error("[telegram] link:", String(error));
+    return "failed";
+  }
+  revalidatePath("/admin");
+  return null;
+}
+
+export async function testTelegram(): Promise<"sent" | "failed"> {
+  if (!(await isSignedIn())) redirect("/admin");
+  const token = readTelegramToken();
+  const store = getLeadStore();
+  if (!token || !store) return "failed";
+  try {
+    const chat = await linkedChat(store, token);
+    if (!chat) return "failed";
+    await sendMessage(token, chat.id, "تجربة: الإشعارات تعمل.");
+    if (chat.failed) await saveChat(store, token, { id: chat.id, name: chat.name });
+  } catch (error) {
+    console.error("[telegram] test:", String(error));
+    return "failed";
+  }
+  revalidatePath("/admin");
+  return "sent";
+}
+
+export async function unlinkTelegram(): Promise<null> {
+  if (!(await isSignedIn())) redirect("/admin");
+  const token = readTelegramToken();
+  const store = getLeadStore();
+  try {
+    if (token && store) await saveChat(store, token, null);
+  } catch (error) {
+    console.error("[telegram] unlink:", String(error));
+  }
+  revalidatePath("/admin");
+  return null;
 }

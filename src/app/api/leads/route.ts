@@ -1,8 +1,11 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { readEnv } from "@/config/env";
 import { packs } from "@/config/offers";
 import { dictionaries } from "@/content";
 import { attributionParams } from "@/lib/attribution";
-import { saveLead } from "@/lib/leads";
+import { getLeadStore, saveLead } from "@/lib/leads";
+import { notifyOrder } from "@/lib/telegram";
+import type { NewLead } from "@/lib/lead-store";
 import { serviceAreaFor, validateOrder, type Lang } from "@/lib/order";
 
 export const runtime = "nodejs";
@@ -52,7 +55,7 @@ export async function POST(request: Request) {
   const pack = packs[order.pack]; // price always comes from our own data, never from the browser
   const source = (body.attribution ?? {}) as Record<string, unknown>;
 
-  const saved = await saveLead({
+  const lead: NewLead = {
     id,
     receivedAt: new Date().toISOString(),
     name: order.name,
@@ -70,7 +73,11 @@ export async function POST(request: Request) {
     ...Object.fromEntries([...attributionParams, "landing", "referrer"].map((key) => [key, text(source[key])])),
     fbp: text(body.fbp, 100),
     fbc: text(body.fbc, 300),
-  });
+  };
+  const { saved, change } = await saveLead(lead);
+  const store = getLeadStore();
+  // Once the customer has their answer: a slow Telegram never makes them wait.
+  if (saved && store) after(() => notifyOrder(store, lead, change, readEnv().SITE_URL));
 
   return NextResponse.json({ saved, id }, { status: saved ? 201 : 503 });
 }

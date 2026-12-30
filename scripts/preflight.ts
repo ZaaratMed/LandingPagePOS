@@ -6,6 +6,7 @@ import { existsSync } from "node:fs";
 import sharp from "sharp";
 import { business } from "../src/config/business.ts";
 import { MIN_PASSWORD, readAdminPassword } from "../src/lib/admin-session.ts";
+import { readTelegramToken } from "../src/lib/telegram.ts";
 import { readEnv } from "../src/config/env.ts";
 import { allImages, demoVideo, packImages } from "../src/config/images.ts";
 
@@ -19,6 +20,7 @@ if (!readAdminPassword()) blocking.push(`ADMIN_PASSWORD: missing or shorter than
 if (/localhost|127\.0\.0\.1/.test(env.SITE_URL)) blocking.push("SITE_URL still points to your computer: links shared on social networks will be wrong.");
 if (env.SHOW_PLACEHOLDERS) blocking.push('SHOW_PLACEHOLDERS is "true": customers would see the dashed [placeholders].');
 
+if (!readTelegramToken()) missing.push("TELEGRAM_BOT_TOKEN: no Telegram message for new orders.");
 if (!env.META_PIXEL_ID) missing.push("META_PIXEL_ID: no Meta tracking.");
 if (!business.name) missing.push("business.name: company name (header, footer, page titles).");
 for (const [key, value] of Object.entries(business.specs)) if (!value) missing.push(`business.specs.${key}`);

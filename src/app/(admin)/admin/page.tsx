@@ -2,15 +2,17 @@ import type { ReactNode } from "react";
 import { PhoneIcon, WhatsAppIcon } from "@/components/icons";
 import { dictionaries } from "@/content";
 import { isSignedIn } from "@/lib/admin";
-import { MIN_PASSWORD, readAdminPassword } from "@/lib/admin-session";
-import { isLeadStatus, type Lead, type LeadStatus } from "@/lib/lead-store";
+import { MIN_PASSWORD, readAdminPassword, telegramCode } from "@/lib/admin-session";
+import { isLeadStatus, type Lead, type LeadStatus, type LeadStore } from "@/lib/lead-store";
 import { getLeadStore } from "@/lib/leads";
 import { formatPhone, formatPrice, packLabel } from "@/lib/order";
+import { botName, linkedChat, readTelegramToken } from "@/lib/telegram";
 import { logout } from "./actions";
 import { statusLabels, statusOrder } from "./labels";
 import { LoginForm } from "./LoginForm";
 import { RefreshButton } from "./RefreshButton";
 import { StatusSelect } from "./StatusSelect";
+import { TelegramPanel } from "./TelegramPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +33,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
     return <Card title="تعذّر تحميل الطلبات"><p role="alert" className="mt-3">{data}</p><div className="mt-5"><RefreshButton /></div></Card>;
   }
 
-  const { counts, leads, more } = data;
+  const { counts, leads, more, telegram } = data;
+  /** Anything to do about Telegram is shown first; once it works, it goes below the orders. */
+  const telegramWorks = telegram?.state === "linked" && !telegram.failed;
   const all = statusOrder.reduce((sum, key) => sum + counts[key], 0);
   const href = (nextStatus?: LeadStatus, nextPage = 1) => {
     const params = new URLSearchParams({ ...(nextStatus ? { status: nextStatus } : {}), ...(nextPage > 1 ? { page: String(nextPage) } : {}) });
@@ -58,6 +62,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
         </div>
       </header>
       <main className="shell py-5 md:py-8">
+        {telegram && !telegramWorks && <div className="mb-5"><TelegramPanel {...telegram} /></div>}
         <nav aria-label="تصفية الطلبات" className="-mx-5 overflow-x-auto px-5 pb-1 md:mx-0 md:px-0">
           <ul className="flex w-max gap-2">
             {tab(undefined, "الكل", all)}
@@ -77,6 +82,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
             {more && <a href={href(status, page + 1)} className="btn btn-outline">الأقدم</a>}
           </nav>
         )}
+        {telegram && telegramWorks && <div className="mt-6"><TelegramPanel {...telegram} /></div>}
       </main>
     </>
   );
@@ -87,11 +93,30 @@ async function load(status: LeadStatus | undefined, page: number) {
   const store = getLeadStore();
   if (!store) return "قاعدة البيانات غير موصولة بالموقع، ولا يمكن تسجيل أي طلب حتى تُوصَل (DATABASE_URL).";
   try {
-    const [counts, found] = await Promise.all([store.counts(), store.list({ status, offset: (page - 1) * PER_PAGE, limit: PER_PAGE + 1 })]);
-    return { counts, leads: found.slice(0, PER_PAGE), more: found.length > PER_PAGE };
+    const [counts, found, telegram] = await Promise.all([
+      store.counts(),
+      store.list({ status, offset: (page - 1) * PER_PAGE, limit: PER_PAGE + 1 }),
+      loadTelegram(store),
+    ]);
+    return { counts, leads: found.slice(0, PER_PAGE), more: found.length > PER_PAGE, telegram };
   } catch (error) {
     console.error("[admin] list:", String(error));
     return "قاعدة البيانات لا تجيب الآن. حاول مرة أخرى بعد لحظات.";
+  }
+}
+
+/** null while no bot is configured (TELEGRAM_BOT_TOKEN): the dashboard then says nothing about Telegram. */
+async function loadTelegram(store: LeadStore) {
+  const token = readTelegramToken();
+  const password = readAdminPassword();
+  if (!token || !password) return process.env.TELEGRAM_BOT_TOKEN?.trim() ? { state: "invalid" as const } : null;
+  const chat = await linkedChat(store, token);
+  if (chat) return { state: "linked" as const, name: chat.name, failed: chat.failed === true };
+  try {
+    return { state: "unlinked" as const, link: `https://t.me/${await botName(token)}?start=${telegramCode(token, password)}` };
+  } catch (error) {
+    console.error("[telegram] bot:", String(error));
+    return { state: "invalid" as const };
   }
 }
 

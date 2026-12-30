@@ -44,6 +44,10 @@ Orders are read at **`/admin`**, protected by `ADMIN_PASSWORD`: newest first, wi
 the ad that brought the customer, and a status (new, called, confirmed, cancelled). New orders appear when the page
 is opened, brought back to the front, or refreshed. Ten wrong passwords block that visitor for 15 minutes.
 
+**Telegram** (optional): create a bot with @BotFather, put its token in `TELEGRAM_BOT_TOKEN`, redeploy, then link your
+Telegram from the dashboard. Each new or corrected order is then announced there. A message that cannot be sent never
+affects the order, and the dashboard shows it.
+
 Where they are kept (`src/lib/lead-store.ts`):
 
 - **`DATABASE_URL`**: PostgreSQL, for example Neon from the Vercel Marketplace. **Required on Vercel**, which does not

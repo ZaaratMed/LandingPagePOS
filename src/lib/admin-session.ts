@@ -37,5 +37,8 @@ export function isSession(cookie: string | undefined, password: string, now = Da
   return same(Buffer.from(signature, "base64url"), sign(`session:${end}`, password));
 }
 
+/** Proves that a Telegram chat was opened from the dashboard. Telegram accepts letters, digits, "_" and "-" there. */
+export const telegramCode = (token: string, password: string) => sign(`telegram:${token}`, password).toString("base64url");
+
 /** Counts attempts per visitor without keeping their address. */
 export const visitorId = (ip: string, password: string) => sign(`visitor:${ip}`, password).toString("base64url");

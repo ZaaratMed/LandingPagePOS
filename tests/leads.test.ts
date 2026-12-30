@@ -18,7 +18,7 @@ const lead = (n: number, more: Partial<NewLead> = {}): NewLead => ({
 async function check(store: LeadStore) {
   assert.deepEqual(await store.counts(), { new: 0, called: 0, confirmed: 0, cancelled: 0 });
   assert.deepEqual(await store.list({ limit: 10 }), []);
-  for (const n of [1, 3, 2]) await store.save(lead(n));
+  for (const n of [1, 3, 2]) assert.equal(await store.save(lead(n)), "new");
 
   const all = await store.list({ limit: 10 });
   assert.deepEqual(all.map((item) => item.id), [id(3), id(2), id(1)], "newest first");
@@ -28,13 +28,23 @@ async function check(store: LeadStore) {
   assert.equal(await store.setStatus(id(1), "called"), true);
   assert.equal(await store.setStatus(id(9), "called"), false, "unknown order");
   // The customer corrects their number afterwards.
-  await store.save(lead(1, { phone: "+212611111111", receivedAt: new Date(Date.UTC(2026, 5, 1)).toISOString() }));
+  const corrected = lead(1, { phone: "+212611111111", receivedAt: new Date(Date.UTC(2026, 5, 1)).toISOString() });
+  assert.equal(await store.save(corrected), "corrected");
+  assert.equal(await store.save(corrected), "same", "sent twice by a slow connection");
   assert.deepEqual(await store.list({ status: "called", limit: 10 }), [{ ...lead(1, { phone: "+212611111111" }), status: "called" }]);
   assert.deepEqual(await store.counts(), { new: 2, called: 1, confirmed: 0, cancelled: 0 });
 
   assert.deepEqual([await store.countAttempt("a"), await store.countAttempt("a"), await store.countAttempt("b")], [1, 2, 1]);
   await store.forgetAttempts("a");
   assert.equal(await store.countAttempt("a"), 1);
+
+  assert.equal(await store.getSetting("x"), null);
+  await store.setSetting("x", "1");
+  await store.setSetting("x", "2'");
+  await store.setSetting("y", "3");
+  assert.deepEqual([await store.getSetting("x"), await store.getSetting("y")], ["2'", "3"]);
+  await store.setSetting("x", null);
+  assert.deepEqual([await store.getSetting("x"), await store.getSetting("y")], [null, "3"]);
 }
 
 test("orders are kept in PostgreSQL", async () => {
@@ -92,7 +102,9 @@ test("every dashboard entry checks the sign-in on the server", async () => {
   const folder = "src/app/(admin)/admin";
   assert.match(await readFile(`${folder}/page.tsx`, "utf8"), /if \(!\(await isSignedIn\(\)\)\) return/);
   const actions = await readFile(`${folder}/actions.ts`, "utf8");
-  assert.deepEqual([...actions.matchAll(/export async function (\w+)/g)].map((match) => match[1]), ["login", "logout", "changeStatus"], "a new action needs its own check");
-  assert.match(actions, /function changeStatus\([^)]*\)[^{]*\{\s+if \(!\(await isSignedIn\(\)\)\)/);
+  const names = [...actions.matchAll(/export async function (\w+)/g)].map((match) => match[1]);
+  assert.ok(names.includes("changeStatus") && names.includes("linkTelegram"));
+  for (const name of names.filter((item) => item !== "login" && item !== "logout"))
+    assert.match(actions, new RegExp(`function ${name}\\([^)]*\\)[^{]*\\{\\s+if \\(!\\(await isSignedIn\\(\\)\\)\\) redirect`), name);
   assert.doesNotMatch(await readFile(`${folder}/layout.tsx`, "utf8"), /<MetaPixel|RootShell/);
 });

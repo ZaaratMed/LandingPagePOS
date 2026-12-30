@@ -1,5 +1,6 @@
-import { appendFile, mkdir, readFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import type { ActivityId, PackId } from "../config/offers.ts";
 import type { Lang, ServiceArea } from "./order.ts";
 
@@ -35,9 +36,12 @@ export interface LeadDetails {
 export type NewLead = LeadDetails & { id: string; receivedAt: string };
 export type Lead = NewLead & { status: LeadStatus };
 
+/** "same": the customer's phone sent an order again that was already stored. */
+export type LeadChange = "new" | "corrected" | "same";
+
 export interface LeadStore {
   /** Sending the same id again corrects the order. It keeps its first date and its status. */
-  save(lead: NewLead): Promise<void>;
+  save(lead: NewLead): Promise<LeadChange>;
   /** Newest first. */
   list(options: { status?: LeadStatus; offset?: number; limit: number }): Promise<Lead[]>;
   counts(): Promise<Record<LeadStatus, number>>;
@@ -46,6 +50,9 @@ export interface LeadStore {
   /** Records one try at the dashboard password, and returns how many this visitor made in 15 minutes. */
   countAttempt(visitor: string): Promise<number>;
   forgetAttempts(visitor: string): Promise<void>;
+  /** Small values the dashboard keeps, such as the Telegram chat to notify. null removes one. */
+  getSetting(name: string): Promise<string | null>;
+  setSetting(name: string, value: string | null): Promise<void>;
 }
 
 const noLeads = (): Record<LeadStatus, number> => ({ new: 0, called: 0, confirmed: 0, cancelled: 0 });
@@ -63,6 +70,7 @@ const TABLES = [
    )`,
   "CREATE INDEX IF NOT EXISTS leads_received_at ON leads (received_at DESC)",
   "CREATE TABLE IF NOT EXISTS login_attempts (visitor text NOT NULL, at timestamptz NOT NULL DEFAULT now())",
+  "CREATE TABLE IF NOT EXISTS settings (name text PRIMARY KEY, value text NOT NULL)",
 ];
 
 export function postgresStore(run: Query): LeadStore {
@@ -82,11 +90,14 @@ export function postgresStore(run: Query): LeadStore {
 
   return {
     async save({ id, receivedAt, ...details }) {
-      await query(
+      // xmax is 0 on a row that has just been inserted. No row comes back when nothing changed.
+      const [row] = await query(
         `INSERT INTO leads (id, received_at, details) VALUES ($1, $2, $3::jsonb)
-         ON CONFLICT (id) DO UPDATE SET details = EXCLUDED.details`,
+         ON CONFLICT (id) DO UPDATE SET details = EXCLUDED.details WHERE leads.details IS DISTINCT FROM EXCLUDED.details
+         RETURNING (xmax = 0) AS created`,
         [id, receivedAt, JSON.stringify(details)],
       );
+      return !row ? "same" : row.created ? "new" : "corrected";
     },
     async list({ status, offset = 0, limit }) {
       const rows = await query(
@@ -120,6 +131,14 @@ export function postgresStore(run: Query): LeadStore {
     async forgetAttempts(visitor) {
       await query("DELETE FROM login_attempts WHERE visitor = $1", [visitor]);
     },
+    async getSetting(name) {
+      const [row] = await query("SELECT value FROM settings WHERE name = $1", [name]);
+      return row ? String(row.value) : null;
+    },
+    async setSetting(name, value) {
+      if (value === null) await query("DELETE FROM settings WHERE name = $1", [name]);
+      else await query("INSERT INTO settings (name, value) VALUES ($1, $2) ON CONFLICT (name) DO UPDATE SET value = EXCLUDED.value", [name, value]);
+    },
   };
 }
 
@@ -134,11 +153,15 @@ export function fileStore(file: string): LeadStore {
     await mkdir(path.dirname(file), { recursive: true });
     await appendFile(file, `${JSON.stringify(line)}\n`, "utf8");
   };
-  const readAll = async (): Promise<Lead[]> => {
-    const content = await readFile(file, "utf8").catch((error: NodeJS.ErrnoException) => {
+  const read = (name: string) =>
+    readFile(name, "utf8").catch((error: NodeJS.ErrnoException) => {
       if (error.code === "ENOENT") return "";
       throw error;
     });
+  const settingsFile = path.join(path.dirname(file), "settings.json");
+  const settings = async () => JSON.parse((await read(settingsFile)) || "{}") as Record<string, string>;
+  const readAll = async (): Promise<Lead[]> => {
+    const content = await read(file);
     const leads = new Map<string, Lead>();
     for (const line of content.split("\n")) {
       if (!line.trim()) continue;
@@ -155,7 +178,13 @@ export function fileStore(file: string): LeadStore {
   };
 
   return {
-    save: add,
+    async save(lead) {
+      const known = (await readAll()).find((item) => item.id === lead.id);
+      const next = JSON.parse(JSON.stringify(lead)) as NewLead;
+      if (known && isDeepStrictEqual({ ...next, receivedAt: known.receivedAt, status: known.status }, known)) return "same";
+      await add(lead);
+      return known ? "corrected" : "new";
+    },
     async list({ status, offset = 0, limit }) {
       return (await readAll()).filter((lead) => !status || lead.status === status).slice(offset, offset + limit);
     },
@@ -176,6 +205,16 @@ export function fileStore(file: string): LeadStore {
     },
     async forgetAttempts(visitor) {
       attempts.delete(visitor);
+    },
+    async getSetting(name) {
+      return (await settings())[name] ?? null;
+    },
+    async setSetting(name, value) {
+      const all = await settings();
+      if (value === null) delete all[name];
+      else all[name] = value;
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(settingsFile, JSON.stringify(all), "utf8");
     },
   };
 }
