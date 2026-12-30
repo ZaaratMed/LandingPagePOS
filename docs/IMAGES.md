@@ -1,7 +1,7 @@
 # Replacing the pictures
 
 Every picture is declared once, in `src/config/images.ts`. The files are in `public/images`.
-The packs (`hero-shop-pack-neuf.jpg`, `pack-*.jpg`) and the four `component-*.jpg` photos are your real products.
+The packs (`hero-boutique-pack-neuf.jpg`, `pack-*.jpg`) and the four `component-*.jpg` photos are your real products.
 The shops (`business-*.jpg`) and the video cover are temporary.
 
 ## Replace a photo
@@ -16,7 +16,7 @@ The site makes the lighter versions (AVIF, WebP, phone sizes) by itself.
 
 | File | Size | Proportions | What to show |
 | --- | --- | --- | --- |
-| `hero-shop-pack-neuf.jpg` | 2000 x 1950 | about 1:1 | Top of the page: your real new pack, cut out of your photo and set on a shop counter. The shop is only a setting. The machine is 280 pixels wide in the picture supplied, so it was enlarged: send the original photo to get a sharper one. |
+| `hero-boutique-pack-neuf.jpg` | 2000 x 1950 | about 1:1 | Top of the page: your real new pack, cut out of your photo and set on a shop counter. The shop is only a setting. The machine is 280 pixels wide in the picture supplied, so it was enlarged: send the original photo to get a sharper one. |
 | `pack-neuf.jpg` | 1400 x 1050 | 4:3 | The real new pack on a white background. The current file is small (cut from a 428 x 428 picture): replace it with the original when you can. |
 | `pack-occasion.jpg` | 1400 x 1050 | 4:3 | The real used pack, same framing. Your photo, with the wall behind it replaced by white. |
 | `component-ecran.jpg` | 1104 x 828 | 4:3 | The touchscreen, on a white background |
@@ -57,4 +57,6 @@ All from Unsplash, under the [Unsplash licence](https://unsplash.com/license).
 | `business-other-retail.jpg` | Tomasz Anusiewicz | https://unsplash.com/photos/KCTxzibaLvI |
 | `business-restaurant.jpg` | Le Salama Marrakech | https://unsplash.com/photos/uPSRGpkqxIw |
 | `business-snack.jpg` | Bruno BD | https://unsplash.com/photos/lhaSwygdXt8 |
+| `hero-boutique-pack-neuf.jpg` (shop behind the pack) | Ela De Pure | https://unsplash.com/photos/nzisN6dYiV8 |
+| `hero-boutique-pack-neuf.jpg` (wood of the counter) | Maria Kovalets | https://unsplash.com/photos/SMHlc6u80-A |
 | `demo-video-poster.jpg` | Vagaro | https://unsplash.com/photos/WutyX2VHREg |

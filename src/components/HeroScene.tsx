@@ -43,7 +43,7 @@ export function HeroScene() {
                 const head = arrowHead(bend, to);
                 return (
                   <g key={id} style={{ "--step": index } as CSSProperties}>
-                    {/* Blue underneath, so the white arrow stays visible on the marble and on the lit screen. */}
+                    {/* Blue underneath, so the white arrow stays visible on the pale shelves and on the lit screen. */}
                     <path d={line} pathLength={1} className="scene-line stroke-cobalt" strokeWidth={19} />
                     <path d={head} className="scene-head stroke-cobalt" strokeWidth={19} />
                     <path d={line} pathLength={1} className="scene-line stroke-white" strokeWidth={8} />

@@ -107,7 +107,7 @@
   }
 
   /* The photo at the top, with its arrows. The stage keeps the pack whole; the photo runs past it to fill the frame. */
-  .scene { position: relative; display: grid; place-items: center; height: min(71.1vw, 40svh); overflow: hidden; container-type: size; background: #d5d7dc; }
+  .scene { position: relative; display: grid; place-items: center; height: min(71.1vw, 40svh); overflow: hidden; container-type: size; background: #cfae88; }
   .scene-stage { position: relative; width: max(min(100cqw, 140.625cqh), 67.6cqw); aspect-ratio: 1350 / 960; container-type: inline-size; }
   .scene-label { position: absolute; display: flex; align-items: center; gap: clamp(0.25rem, 1.3cqw, 0.625rem); padding: clamp(0.125rem, 0.8cqw, 0.375rem) clamp(0.375rem, 1.7cqw, 0.75rem);
     border: 1.5px solid rgb(255 255 255 / 0.55); border-radius: clamp(0.5rem, 1.8cqw, 0.75rem); background: #0b1c49; box-shadow: 0 2px 10px rgb(18 26 43 / 0.35);

@@ -22,10 +22,10 @@ export interface ImageAsset {
 
 /**
  * The large photo at the top of the page: the real new pack, cut out of the owner's photo and set
- * in a shop. The shop behind it is only a setting (blurred temporary photo, drawn counter).
+ * in a shop. The shop and the wooden counter are only a setting (stock photos, see docs/IMAGES.md).
  */
 export const heroImage: ImageAsset & { pack: PackId | null } = {
-  src: "/images/hero-shop-pack-neuf.jpg",
+  src: "/images/hero-boutique-pack-neuf.jpg",
   width: 2000,
   height: 1950,
   alt: {
